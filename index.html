@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood-Based Wallpaper Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --neon-green: #00ff00;
+            --sky-blue: #00b7eb;
+            --dark: #1a1a1a;
+            --light: #ffffff;
+        }
+        
+        body {
+            background: #000000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--light);
+        }
+        
+        .container {
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .app-title {
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 700;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--sky-blue);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px var(--sky-blue);
+        }
+        
+        .btn-primary {
+            background: var(--neon-green);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            color: var(--dark);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: #00cc00;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+        
+        .btn-success {
+            background: var(--sky-blue);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            color: var(--dark);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-success:hover {
+            background: #0099cc;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--sky-blue);
+        }
+        
+        #canvas {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+        
+        .preview-container {
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 2px solid var(--neon-green);
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+        }
+        
+        .slider-value {
+            font-weight: 600;
+            background: var(--sky-blue);
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: inline-block;
+            min-width: 40px;
+            text-align: center;
+            color: var(--dark);
+        }
+        
+        .download-btn {
+            display: none;
+            margin: 20px auto;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+        }
+        
+        .instruction {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--neon-green);
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            color: var(--light);
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--sky-blue);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.dragover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--neon-green);
+        }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 10px;
+            margin-top: 10px;
+            display: none;
+            box-shadow: 0 0 10px var(--sky-blue);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="app-title"><i class="fas fa-mobile-alt me-2"></i> Mood-Based Wallpaper Generator</h1>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <h3><i class="fas fa-upload me-2"></i>Upload Your Image</h3>
+                    <div class="instruction">
+                        <small>Drag and drop an image here or click to select from your device</small>
+                    </div>
+                    <div class="drop-zone" id="dropZone">
+                        <p><i class="fas fa-cloud-upload-alt me-2"></i>Drop image here or click to upload</p>
+                        <img id="previewImg" class="preview-img" alt="Image Preview">
+                        <input type="file" id="imageInput" accept="image/*" class="form-control" style="display: none;">
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3><i class="fas fa-sliders-h me-2"></i>Grid Customization</h3>
+                    
+                    <div class="slider-container">
+                        <label class="form-label">Rows: <span id="rowsValue" class="slider-value">5</span></label>
+                        <input type="number" class="form-control" id="rows" min="1" max="1000" value="5">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label class="form-label">Columns: <span id="colsValue" class="slider-value">5</span></label>
+                        <input type="number" class="form-control" id="cols" min="1" max="1000" value="5">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label class="form-label">Emoji or Text:</label>
+                        <input type="text" class="form-control" id="overlayText" placeholder="Enter emoji or text">
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label class="form-label">Font Size: <span id="fontSizeValue" class="slider-value">30</span></label>
+                        <input type="range" class="form-range" id="fontSize" min="10" max="100" value="30">
+                    </div>
+                    
+                    <button onclick="generateWallpaper()" class="btn btn-primary w-100 mt-3">
+                        <i class="fas fa-magic me-2"></i>Generate Wallpaper
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <h3 class="text-center"><i class="fas fa-image me-2"></i>Wallpaper Preview</h3>
+            <div class="preview-container">
+                <canvas id="canvas"></canvas>
+                <div id="placeholderText" class="text-center">
+                    <i class="fas fa-image display-1 mb-3"></i>
+                    <p>Your wallpaper will appear here after generation</p>
+                </div>
+            </div>
+            
+            <a id="downloadLink" class="btn btn-success download-btn">
+                <i class="fas fa-download me-2"></i>Download Wallpaper
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const imageInput = document.getElementById('imageInput');
+        const dropZone = document.getElementById('dropZone');
+        const previewImg = document.getElementById('previewImg');
+        const rowsInput = document.getElementById('rows');
+        const colsInput = document.getElementById('cols');
+        const fontSizeInput = document.getElementById('fontSize');
+        const overlayTextInput = document.getElementById('overlayText');
+        const downloadLink = document.getElementById('downloadLink');
+        const rowsValue = document.getElementById('rowsValue');
+        const colsValue = document.getElementById('colsValue');
+        const fontSizeValue = document.getElementById('fontSizeValue');
+        const placeholderText = document.getElementById('placeholderText');
+
+        const MOBILE_WIDTH = 1080;
+        const MOBILE_HEIGHT = 1920;
+
+        let img = new Image();
+
+        // Drag and drop functionality
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleImage(file);
+            } else {
+                alert('Please drop a valid image file.');
+            }
+        });
+
+        // Allow clicking the drop zone to trigger file input
+        dropZone.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        // Handle file input change (for both click and drag-and-drop)
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleImage(file);
+            }
+        });
+
+        function handleImage(file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                img.src = event.target.result;
+                previewImg.src = event.target.result;
+                previewImg.style.display = 'block';
+                img.onload = () => {
+                    // Show preview on canvas
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Update input values
+        rowsInput.addEventListener('input', () => {
+            let value = Math.max(1, Math.min(1000, parseInt(rowsInput.value) || 1));
+            rowsInput.value = value;
+            rowsValue.textContent = value;
+        });
+        
+        colsInput.addEventListener('input', () => {
+            let value = Math.max(1, Math.min(1000, parseInt(colsInput.value) || 1));
+            colsInput.value = value;
+            colsValue.textContent = value;
+        });
+
+        fontSizeInput.addEventListener('input', () => {
+            fontSizeValue.textContent = fontSizeInput.value;
+        });
+
+        function generateWallpaper() {
+            const rows = parseInt(rowsInput.value);
+            const cols = parseInt(colsInput.value);
+            const fontSize = parseInt(fontSizeInput.value);
+            const overlayText = overlayTextInput.value;
+
+            if (!img.src || rows < 1 || cols < 1) {
+                alert('Please upload an image and set valid rows and columns.');
+                return;
+            }
+
+            // Set canvas size to mobile wallpaper dimensions
+            canvas.width = MOBILE_WIDTH;
+            canvas.height = MOBILE_HEIGHT;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Calculate size of each image in the grid
+            const imgWidth = MOBILE_WIDTH / cols;
+            const imgHeight = MOBILE_HEIGHT / rows;
+
+            // Draw the image multiple times in a grid
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    ctx.drawImage(img, x * imgWidth, y * imgHeight, imgWidth, imgHeight);
+                }
+            }
+
+            // Add overlay text or emoji if provided
+            if (overlayText) {
+                ctx.font = `${fontSize}px Arial`;
+                ctx.fillStyle = 'white';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(overlayText, MOBILE_WIDTH / 2, MOBILE_HEIGHT / 2);
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 2;
+                ctx.strokeText(overlayText, MOBILE_WIDTH / 2, MOBILE_HEIGHT / 2);
+            }
+
+            // Show canvas and hide placeholder
+            canvas.style.display = 'block';
+            placeholderText.style.display = 'none';
+
+            // Enable download
+            downloadLink.href = canvas.toDataURL('image/png');
+            downloadLink.download = 'mood_wallpaper.png';
+            downloadLink.style.display = 'block';
+            
+            // Scroll to preview section
+            document.querySelector('.preview-container').scrollIntoView({ 
+                behavior: 'smooth' 
+            });
+        }
+    </script>
+</body>
+</html>
